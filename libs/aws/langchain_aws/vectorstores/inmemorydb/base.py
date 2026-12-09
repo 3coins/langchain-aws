@@ -1266,13 +1266,12 @@ def _generate_field_schema(data: Dict[str, Any]) -> Dict[str, Any]:
     }
 
     for key, value in data.items():
-        # Numeric fields
-        try:
-            int(value)
+        # Numeric fields. Check the type instead of calling ``int(value)``, which
+        # also accepted numeric-looking strings (e.g. zip code "02134") and raised
+        # OverflowError for ``float("inf")``.
+        if isinstance(value, (int, float)):
             result["numeric"].append({"name": key})
             continue
-        except (ValueError, TypeError):
-            pass
 
         # None values are not indexed as of now
         if value is None:

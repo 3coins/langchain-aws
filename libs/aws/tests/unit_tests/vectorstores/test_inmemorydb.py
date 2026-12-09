@@ -2,7 +2,10 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from langchain_aws.vectorstores.inmemorydb.base import InMemoryVectorStore
+from langchain_aws.vectorstores.inmemorydb.base import (
+    InMemoryVectorStore,
+    _generate_field_schema,
+)
 
 
 @pytest.mark.parametrize(
@@ -48,3 +51,25 @@ def test_prepare_query_selects_query_type_by_distance_threshold(
         range.assert_not_called()
         knn.assert_called_once_with(3, filter=None, return_fields=["content"])
     assert params == expected_params
+
+
+def test_generate_field_schema_numeric_strings_are_text() -> None:
+    schema = _generate_field_schema({"zip": "02134", "year": "2024", "title": "abc"})
+
+    assert schema["numeric"] == []
+    assert schema["text"] == [{"name": "zip"}, {"name": "year"}, {"name": "title"}]
+
+
+def test_generate_field_schema_numbers_are_numeric() -> None:
+    schema = _generate_field_schema(
+        {"count": 3, "score": 0.5, "flag": True, "big": float("inf"), "n": float("nan")}
+    )
+
+    assert [f["name"] for f in schema["numeric"]] == [
+        "count",
+        "score",
+        "flag",
+        "big",
+        "n",
+    ]
+    assert schema["text"] == []
